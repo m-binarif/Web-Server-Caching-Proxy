@@ -1,0 +1,5 @@
+{
+  "proxy_host": "192.168.11.42",
+  "proxy_port": 6000,
+  "telemetry_port": 6001
+}

@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SAMM / NETWORK CONSOLE</title>
+    <style>
+        :root {
+            --bg-base: #0B0F0E;
+            --bg-panel: #111916;
+            --bg-input: #080C0A;
+            --text-primary: #D6E2DC;
+            --text-secondary: #89958F;
+            --border: #26332C;
+            --border-light: #34483E;
+            --green: #35C46A;
+            --green-dim: #153322;
+            --red: #E05B5B;
+            --red-dim: #3B1B1B;
+            --yellow: #D19A66;
+            --font-mono: "JetBrains Mono", "IBM Plex Mono", "Cascadia Code", "Consolas", monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-base);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 13px;
+            line-height: 1.45;
+            padding: 16px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 1180px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* ---------------- A. TOP HEADER ---------------- */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+        }
+
+        .header-title {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--text-primary);
+        }
+
+        .header-sub {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+
+        .header-version {
+            font-size: 11px;
+            color: var(--green);
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            padding: 2px 8px;
+        }
+
+        /* ---------------- Panels & Common ---------------- */
+        .panel {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border);
+            padding: 10px 14px;
+        }
+
+        .section-label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 4px;
+        }
+
+        /* ---------------- Proxy IP Config Bar ---------------- */
+        .config-bar {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            padding: 6px 10px;
+            font-size: 11px;
+        }
+
+        .config-label {
+            color: var(--text-secondary);
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .config-input {
+            background: var(--bg-base);
+            border: 1px solid var(--border);
+            color: var(--green);
+            font-family: var(--font-mono);
+            font-size: 12px;
+            padding: 3px 8px;
+            outline: none;
+            width: 170px;
+        }
+
+        .config-input:focus {
+            border-color: var(--green);
+        }
+
+        .btn-config {
+            background: var(--green-dim);
+            border: 1px solid var(--green);
+            color: var(--green);
+            font-family: var(--font-mono);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 10px;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-config:hover {
+            background: #1F4C33;
+        }
+
+        /* ---------------- B. NETWORK STATUS ---------------- */
+        .network-status-bar {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr auto 1fr;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .comp-card {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            padding: 8px 10px;
+        }
+
+        .comp-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px;
+        }
+
+        .comp-name {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 0.5px;
+        }
+
+        .comp-meta {
+            font-size: 10px;
+            color: var(--text-secondary);
+        }
+
+        .flow-arrow {
+            color: var(--border-light);
+            font-size: 11px;
+            user-select: none;
+            text-align: center;
+        }
+
+        .status-tag {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 5px;
+        }
+
+        .online {
+            color: var(--green);
+            background: var(--green-dim);
+            border: 1px solid var(--green);
+        }
+
+        .offline {
+            color: var(--red);
+            background: var(--red-dim);
+            border: 1px solid var(--red);
+        }
+
+        .unknown {
+            color: var(--yellow);
+            background: #2E2416;
+            border: 1px solid var(--yellow);
+        }
+
+        /* ---------------- Workspace Grid ---------------- */
+        .grid-columns {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 860px) {
+            .grid-columns {
+                grid-template-columns: 1fr;
+            }
+            .network-status-bar {
+                grid-template-columns: 1fr;
+            }
+            .flow-arrow {
+                display: none;
+            }
+        }
+
+        /* ---------------- C. REQUEST PANEL ---------------- */
+        .form-row {
+            margin-bottom: 10px;
+        }
+
+        label {
+            display: block;
+            font-size: 10px;
+            color: var(--text-secondary);
+            margin-bottom: 3px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        select, input[type="text"], textarea {
+            width: 100%;
+            background-color: var(--bg-input);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            font-family: var(--font-mono);
+            font-size: 12px;
+            padding: 6px 8px;
+            outline: none;
+        }
+
+        select:focus, input[type="text"]:focus, textarea:focus {
+            border-color: var(--green);
+        }
+
+        .examples-row {
+            display: flex;
+            gap: 6px;
+            margin-top: 4px;
+            flex-wrap: wrap;
+        }
+
+        .example-chip {
+            font-size: 10px;
+            color: var(--text-secondary);
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            padding: 1px 6px;
+            cursor: pointer;
+        }
+
+        .example-chip:hover {
+            color: var(--green);
+            border-color: var(--green);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 50px;
+        }
+
+        .btn-send {
+            width: 100%;
+            background-color: var(--green-dim);
+            border: 1px solid var(--green);
+            color: var(--green);
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            padding: 8px 12px;
+            cursor: pointer;
+            margin-top: 4px;
+        }
+
+        .btn-send:hover {
+            background-color: #1F4C33;
+        }
+
+        .btn-send:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .socket-note {
+            font-size: 10px;
+            color: var(--text-secondary);
+            margin-top: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* ---------------- D. RESPONSE PANEL ---------------- */
+        .response-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .response-status-box {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            padding: 8px 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-text {
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .res-success { color: var(--green); }
+        .res-failure { color: var(--red); }
+        .res-idle { color: var(--text-secondary); }
+
+        .badge-cache {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 6px;
+            border: 1px solid var(--border);
+            background: var(--bg-panel);
+            color: var(--text-secondary);
+        }
+
+        .badge-cache.hit {
+            color: var(--green);
+            border-color: var(--green);
+            background: var(--green-dim);
+        }
+
+        .badge-cache.miss {
+            color: var(--yellow);
+            border-color: var(--yellow);
+            background: #2E2416;
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+        }
+
+        .meta-item {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            padding: 5px 8px;
+        }
+
+        .meta-item-label {
+            font-size: 9px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        .meta-item-val {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .body-box {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            padding: 8px 10px;
+            font-size: 11px;
+            height: 110px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .download-info {
+            font-size: 10px;
+            color: var(--text-secondary);
+            border-top: 1px solid var(--border);
+            padding-top: 4px;
+            margin-top: 4px;
+        }
+
+        /* ---------------- E. CACHE STATISTICS ---------------- */
+        .cache-metrics-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .metric-cell {
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            padding: 6px;
+            text-align: center;
+        }
+
+        .metric-num {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .metric-label {
+            font-size: 9px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        .entries-box {
+            font-size: 10px;
+            color: var(--text-secondary);
+            background: var(--bg-input);
+            border: 1px solid var(--border);
+            padding: 5px 8px;
+            margin-top: 6px;
+            word-break: break-all;
+        }
+
+        /* ---------------- F. TERMINAL LOG ---------------- */
+        .log-terminal {
+            background: #060908;
+            border: 1px solid var(--border);
+            height: 150px;
+            overflow-y: auto;
+            padding: 8px 10px;
+            font-size: 11px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .log-row {
+            display: flex;
+            gap: 8px;
+        }
+
+        .log-timestamp {
+            color: var(--text-secondary);
+            flex-shrink: 0;
+            user-select: none;
+        }
+
+        .log-content {
+            color: var(--text-primary);
+            word-break: break-all;
+        }
+
+        .log-hit { color: var(--green); }
+        .log-miss { color: var(--yellow); }
+        .log-err { color: var(--red); }
+
+        .btn-clear {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            font-family: var(--font-mono);
+            font-size: 9px;
+            padding: 1px 6px;
+            cursor: pointer;
+        }
+
+        .btn-clear:hover {
+            color: var(--text-primary);
+            border-color: var(--text-secondary);
+        }
+
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-base);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-light);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- A. TOP HEADER -->
+    <header>
+        <div>
+            <div class="header-title">SAMM / NETWORK CONSOLE</div>
+            <div class="header-sub">Custom Application Layer Protocol</div>
+            <div class="header-sub">CS-327 | Computer Communication Networks</div>
+        </div>
+        <div class="header-version">SAMM v1.0</div>
+    </header>
+
+    <!-- PROXY IPv4 CONFIGURATION BAR -->
+    <div class="config-bar">
+        <span class="config-label">PROXY IPv4 ADDRESS:</span>
+        <input type="text" id="cfg-proxy-ip" class="config-input" value="" placeholder="e.g. 192.168.1.101">
+        <span class="config-label">PORT: 6000</span>
+        <button type="button" class="btn-config" onclick="applyProxyConfig()">[ APPLY PROXY IP ]</button>
+        <span id="cfg-status-msg" style="color: var(--text-secondary); font-size: 10px; margin-left: auto;">Target: Not Configured</span>
+    </div>
+
+    <!-- B. NETWORK STATUS -->
+    <section class="panel">
+        <div class="section-label">
+            <span>NETWORK STATUS</span>
+            <span style="font-weight: normal; font-size: 9px;">TOPOLOGY: CLIENT → PROXY → ORIGIN SERVER</span>
+        </div>
+        <div class="network-status-bar">
+            <!-- 1. Client -->
+            <div class="comp-card">
+                <div class="comp-header">
+                    <span class="comp-name">CLIENT</span>
+                    <span id="stat-badge-client" class="status-tag online">[ONLINE]</span>
+                </div>
+                <div class="comp-meta" id="stat-host-client">Host: 127.0.0.1 (Local LAN)</div>
+                <div class="comp-meta">Port: Dynamic (TCP Bridge)</div>
+                <div class="comp-meta" id="stat-lifecycle-client">Socket: Idle</div>
+            </div>
+
+            <div class="flow-arrow">───── TCP ─────&gt;</div>
+
+            <!-- 2. Caching Proxy -->
+            <div class="comp-card">
+                <div class="comp-header">
+                    <span class="comp-name">CACHING PROXY</span>
+                    <span id="stat-badge-proxy" class="status-tag unknown">[UNKNOWN]</span>
+                </div>
+                <div class="comp-meta" id="stat-host-proxy">Host: Not Configured</div>
+                <div class="comp-meta">Port: 6000</div>
+                <div class="comp-meta">Cache: In-Memory (Dict)</div>
+            </div>
+
+            <div class="flow-arrow">───── TCP ─────&gt;</div>
+
+            <!-- 3. Origin Server -->
+            <div class="comp-card">
+                <div class="comp-header">
+                    <span class="comp-name">ORIGIN SERVER</span>
+                    <span id="stat-badge-origin" class="status-tag unknown">[UNKNOWN]</span>
+                </div>
+                <div class="comp-meta" id="stat-host-origin">Host: Not Configured</div>
+                <div class="comp-meta">Port: 5000</div>
+                <div class="comp-meta" id="stat-status-origin">Status: Awaiting Proxy Configuration</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- WORKSPACE: C & D -->
+    <div class="grid-columns">
+
+        <!-- C. REQUEST PANEL -->
+        <section class="panel">
+            <div class="section-label">
+                <span>REQUEST PANEL</span>
+                <span style="font-weight: normal; font-size: 9px;">SAMM SAWAL</span>
+            </div>
+
+            <form id="request-form" onsubmit="submitSammRequest(event)">
+                <!-- 1. Method -->
+                <div class="form-row">
+                    <label for="input-method">1. Method</label>
+                    <select id="input-method" onchange="onMethodChange()">
+                        <option value="MANGWAO">MANGWAO (GET)</option>
+                        <option value="BHEJO">BHEJO (POST)</option>
+                    </select>
+                </div>
+
+                <!-- 2. Target Resource -->
+                <div class="form-row">
+                    <label for="input-target">2. Target Resource</label>
+                    <input type="text" id="input-target" value="/index.html" placeholder="/index.html" required>
+                    <div class="examples-row">
+                        <span class="example-chip" onclick="applyPreset('/index.html', 'MANGWAO')">/index.html</span>
+                        <span class="example-chip" onclick="applyPreset('/about.html', 'MANGWAO')">/about.html</span>
+                        <span class="example-chip" onclick="applyPreset('/submit', 'BHEJO')">/submit</span>
+                        <span class="example-chip" onclick="applyPreset('/missing.html', 'MANGWAO')">/missing.html</span>
+                    </div>
+                </div>
+
+                <!-- 3. Connection Mode -->
+                <div class="form-row">
+                    <label for="input-mode">3. Connection Mode</label>
+                    <select id="input-mode">
+                        <option value="JARI">JARI – Persistent Connection</option>
+                        <option value="BAND">BAND – Close Connection</option>
+                    </select>
+                </div>
+
+                <!-- 4. Request Body (Only visible for BHEJO) -->
+                <div class="form-row" id="row-body" style="display: none;">
+                    <label for="input-body">4. Request Body</label>
+                    <textarea id="input-body" placeholder="Enter payload bytes (UTF-8)">Student Evaluation: Test POST submission</textarea>
+                </div>
+
+                <!-- 5. Send Request -->
+                <button type="submit" id="btn-send" class="btn-send">[ SEND REQUEST ]</button>
+
+                <div class="socket-note">
+                    <span id="socket-status-txt">Socket: Connection opens on dispatch</span>
+                    <button type="button" class="btn-clear" onclick="closePersistentSocket()">CLOSE SOCKET</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- D & E. RESPONSE PANEL & CACHE STATISTICS -->
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+
+            <!-- D. RESPONSE PANEL -->
+            <section class="panel" style="flex: 1;">
+                <div class="section-label">
+                    <span>RESPONSE PANEL</span>
+                    <span id="res-duration-lbl" style="font-weight: normal; font-size: 9px;">Duration: --</span>
+                </div>
+
+                <div class="response-container">
+                    <div class="response-status-box">
+                        <div id="res-status-line" class="status-text res-idle">SAMM JAWAB --</div>
+                        <span id="res-cache-badge" class="badge-cache">CACHE: N/A</span>
+                    </div>
+
+                    <div class="meta-grid">
+                        <div class="meta-item">
+                            <div class="meta-item-label">Connection Mode</div>
+                            <div class="meta-item-val" id="res-val-mode">--</div>
+                        </div>
+                        <div class="meta-item">
+                            <div class="meta-item-label">DATA-SIZE</div>
+                            <div class="meta-item-val" id="res-val-size">0 bytes</div>
+                        </div>
+                        <div class="meta-item">
+                            <div class="meta-item-label">TCP Exchange</div>
+                            <div class="meta-item-val" id="res-val-tcp">--</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label>Response Body:</label>
+                        <div class="body-box" id="res-val-body">Awaiting request transmission...</div>
+                        <div class="download-info" id="res-download-info" style="display: none;"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- E. CACHE STATISTICS -->
+            <section class="panel">
+                <div class="section-label">
+                    <span>CACHE STATISTICS</span>
+                    <span id="cache-policy-tag" style="font-weight: normal; font-size: 9px;">IN-MEMORY (PROXY)</span>
+                </div>
+
+                <div class="cache-metrics-row">
+                    <div class="metric-cell">
+                        <div class="metric-num" id="stat-val-hits">0</div>
+                        <div class="metric-label">Total Cache Hits</div>
+                    </div>
+                    <div class="metric-cell">
+                        <div class="metric-num" id="stat-val-misses">0</div>
+                        <div class="metric-label">Total Cache Misses</div>
+                    </div>
+                    <div class="metric-cell">
+                        <div class="metric-num" id="stat-val-rate">0.0%</div>
+                        <div class="metric-label">Hit Rate</div>
+                    </div>
+                    <div class="metric-cell">
+                        <div class="metric-num" id="stat-val-entries">0</div>
+                        <div class="metric-label">Cache Entries</div>
+                    </div>
+                </div>
+
+                <div class="entries-box" id="stat-val-keys">
+                    Cache Entries: Awaiting telemetry...
+                </div>
+            </section>
+
+        </div>
+
+    </div>
+
+    <!-- F. NETWORK ACTIVITY / TERMINAL LOG -->
+    <section class="panel">
+        <div class="section-label">
+            <span>NETWORK ACTIVITY / TERMINAL LOG</span>
+            <button type="button" class="btn-clear" onclick="clearActivityLogs()">CLEAR LOG</button>
+        </div>
+        <div class="log-terminal" id="activity-log">
+            <div class="log-row">
+                <span class="log-timestamp">[00:00:00]</span>
+                <span class="log-content">SAMM CLIENT GUI READY. Enter Proxy IP above if running across LAN.</span>
+            </div>
+        </div>
+    </section>
+
+</div>
+
+<script>
+    function getCurrentTimeStr() {
+        const d = new Date();
+        const pad = n => String(n).padStart(2, '0');
+        return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+    }
+
+    async function initConfig() {
+        try {
+            const res = await fetch('/api/config');
+            if (res.ok) {
+                const data = await res.json();
+                if (data.proxy_host) {
+                    document.getElementById('cfg-proxy-ip').value = data.proxy_host;
+                    document.getElementById('cfg-status-msg').textContent = `Target: ${data.proxy_host}:${data.proxy_port || 6000}`;
+                    localStorage.setItem('samm_proxy_ip', data.proxy_host);
+                    await refreshTelemetry();
+                    return;
+                }
+            }
+        } catch (e) {}
+
+        // Fall back to localStorage only if backend config was empty
+        const saved = localStorage.getItem('samm_proxy_ip');
+        if (saved) {
+            document.getElementById('cfg-proxy-ip').value = saved;
+            await syncProxyConfig(saved);
+        } else {
+            document.getElementById('cfg-proxy-ip').value = '';
+            document.getElementById('cfg-status-msg').textContent = 'Target: Not Configured';
+        }
+        await refreshTelemetry();
+    }
+
+    async function applyProxyConfig() {
+        const ip = document.getElementById('cfg-proxy-ip').value.trim();
+        if (!ip) {
+            document.getElementById('cfg-status-msg').textContent = 'Target: Not Configured';
+            appendTerminalLog(getCurrentTimeStr(), 'CONFIG ERROR: Proxy IPv4 address cannot be empty', 'err');
+            return;
+        }
+        const ok = await syncProxyConfig(ip);
+        if (ok) {
+            localStorage.setItem('samm_proxy_ip', ip);
+        }
+        await refreshTelemetry();
+    }
+
+    async function syncProxyConfig(ip) {
+        try {
+            const res = await fetch('/api/config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ proxy_host: ip })
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                document.getElementById('cfg-status-msg').textContent = `Target: ${data.proxy_host}:${data.proxy_port}`;
+                return true;
+            } else {
+                appendTerminalLog(getCurrentTimeStr(), `CONFIG ERROR: ${data.error || 'Failed to apply proxy host'}`, 'err');
+                return false;
+            }
+        } catch (e) {
+            appendTerminalLog(getCurrentTimeStr(), `CONFIG ERROR: ${e.message}`, 'err');
+            return false;
+        }
+    }
+
+    function onMethodChange() {
+        const method = document.getElementById('input-method').value;
+        const rowBody = document.getElementById('row-body');
+        if (method === 'BHEJO') {
+            rowBody.style.display = 'block';
+            if (document.getElementById('input-target').value === '/index.html') {
+                document.getElementById('input-target').value = '/submit';
+            }
+        } else {
+            rowBody.style.display = 'none';
+            if (document.getElementById('input-target').value === '/submit') {
+                document.getElementById('input-target').value = '/index.html';
+            }
+        }
+    }
+
+    function applyPreset(target, method) {
+        document.getElementById('input-target').value = target;
+        if (method) {
+            document.getElementById('input-method').value = method;
+            onMethodChange();
+        }
+    }
+
+    function appendTerminalLog(timeStr, message, style = 'normal') {
+        const terminal = document.getElementById('activity-log');
+        const row = document.createElement('div');
+        row.className = 'log-row';
+
+        let colorClass = '';
+        if (style === 'hit') colorClass = 'log-hit';
+        else if (style === 'miss') colorClass = 'log-miss';
+        else if (style === 'err') colorClass = 'log-err';
+
+        row.innerHTML = `<span class="log-timestamp">[${timeStr}]</span><span class="log-content ${colorClass}">${escapeText(message)}</span>`;
+        terminal.appendChild(row);
+        terminal.scrollTop = terminal.scrollHeight;
+    }
+
+    function escapeText(str) {
+        const d = document.createElement('div');
+        d.textContent = str;
+        return d.innerHTML;
+    }
+
+    async function refreshTelemetry() {
+        // 1. Probing real network status
+        try {
+            const res = await fetch('/api/status');
+            if (res.ok) {
+                const data = await res.json();
+
+                // Client Card
+                document.getElementById('stat-host-client').textContent = `Host: ${data.client_ip} (Local LAN)`;
+                const badgeClient = document.getElementById('stat-badge-client');
+                const clientLifecycle = document.getElementById('stat-lifecycle-client');
+                const socketStatusTxt = document.getElementById('socket-status-txt');
+
+                badgeClient.textContent = '[ONLINE]';
+                badgeClient.className = 'status-tag online';
+
+                if (data.client_socket_open) {
+                    clientLifecycle.textContent = 'Socket: Persistent (JARI Active)';
+                    socketStatusTxt.textContent = 'Socket: Active persistent TCP connection';
+                } else if (data.proxy_online) {
+                    clientLifecycle.textContent = 'Socket: Idle (Ready)';
+                    socketStatusTxt.textContent = 'Socket: Idle (Will open on request)';
+                } else {
+                    clientLifecycle.textContent = data.proxy_host ? 'Socket: Proxy Unreachable' : 'Socket: Proxy Not Configured';
+                    socketStatusTxt.textContent = data.proxy_host ? 'Socket: Proxy offline' : 'Socket: Not configured';
+                }
+
+                // Proxy Card
+                const badgeProxy = document.getElementById('stat-badge-proxy');
+                const hostProxy = document.getElementById('stat-host-proxy');
+                if (!data.proxy_host) {
+                    hostProxy.textContent = 'Host: Not Configured';
+                    badgeProxy.textContent = '[UNKNOWN]';
+                    badgeProxy.className = 'status-tag unknown';
+                } else {
+                    hostProxy.textContent = `Host: ${data.proxy_host}`;
+                    if (data.proxy_online) {
+                        badgeProxy.textContent = '[ONLINE]';
+                        badgeProxy.className = 'status-tag online';
+                    } else {
+                        badgeProxy.textContent = '[OFFLINE]';
+                        badgeProxy.className = 'status-tag offline';
+                    }
+                }
+
+                // Origin Server Card (Learned via Proxy, never direct-probed by client)
+                const badgeOrigin = document.getElementById('stat-badge-origin');
+                const hostOrigin = document.getElementById('stat-host-origin');
+                const statusOrigin = document.getElementById('stat-status-origin');
+
+                if (!data.proxy_host) {
+                    hostOrigin.textContent = 'Host: Not Configured';
+                    badgeOrigin.textContent = '[UNKNOWN]';
+                    badgeOrigin.className = 'status-tag unknown';
+                    statusOrigin.textContent = 'Status: Awaiting Proxy Configuration';
+                } else if (data.origin && data.origin.telemetry_available) {
+                    hostOrigin.textContent = `Host: ${data.origin.host}`;
+                    if (data.origin.online === true) {
+                        badgeOrigin.textContent = '[ONLINE]';
+                        badgeOrigin.className = 'status-tag online';
+                        statusOrigin.textContent = 'Status: Verified reachable via Proxy';
+                    } else if (data.origin.online === false) {
+                        badgeOrigin.textContent = '[OFFLINE]';
+                        badgeOrigin.className = 'status-tag offline';
+                        statusOrigin.textContent = 'Status: Unreachable by Proxy';
+                    } else {
+                        badgeOrigin.textContent = '[UNKNOWN]';
+                        badgeOrigin.className = 'status-tag unknown';
+                        statusOrigin.textContent = 'Status: Unverified';
+                    }
+                } else {
+                    hostOrigin.textContent = 'Host: Configured on Laptop 2';
+                    badgeOrigin.textContent = '[UNKNOWN]';
+                    badgeOrigin.className = 'status-tag unknown';
+                    statusOrigin.textContent = 'Status: Telemetry offline on Laptop 2';
+                }
+            }
+        } catch (e) {}
+
+        // 2. Cache stats from Proxy Telemetry
+        try {
+            const res = await fetch('/api/stats');
+            if (res.ok) {
+                const s = await res.json();
+                if (s.available) {
+                    document.getElementById('stat-val-hits').textContent = s.hits || 0;
+                    document.getElementById('stat-val-misses').textContent = s.misses || 0;
+                    document.getElementById('stat-val-rate').textContent = (s.hit_rate || 0.0) + '%';
+                    document.getElementById('stat-val-entries').textContent = s.entries ? s.entries.length : 0;
+
+                    if (s.entries && s.entries.length > 0) {
+                        document.getElementById('stat-val-keys').textContent = 'Cache Entries: ' + s.entries.join(', ');
+                    } else {
+                        document.getElementById('stat-val-keys').textContent = 'Cache Entries: None (Cache is empty)';
+                    }
+                } else {
+                    document.getElementById('stat-val-hits').textContent = '--';
+                    document.getElementById('stat-val-misses').textContent = '--';
+                    document.getElementById('stat-val-rate').textContent = '--';
+                    document.getElementById('stat-val-entries').textContent = '--';
+                    document.getElementById('stat-val-keys').textContent = 'Cache Statistics: [UNAVAILABLE - RUN_PROXY TELEMETRY NOT REACHABLE]';
+                }
+            }
+        } catch (e) {}
+
+        // 3. Activity Logs from Proxy Telemetry
+        try {
+            const res = await fetch('/api/logs');
+            if (res.ok) {
+                const logs = await res.json();
+                if (logs && logs.length > 0) {
+                    const terminal = document.getElementById('activity-log');
+                    terminal.innerHTML = '';
+                    logs.forEach(line => {
+                        const m = line.match(/^\[(.*?)\] (.*)$/);
+                        if (m) {
+                            let type = 'normal';
+                            if (m[2].includes('CACHE HIT')) type = 'hit';
+                            else if (m[2].includes('CACHE MISS')) type = 'miss';
+                            else if (m[2].includes('ERROR') || m[2].includes('502') || m[2].includes('420') || m[2].includes('INVALID')) type = 'err';
+                            appendTerminalLog(m[1], m[2], type);
+                        } else {
+                            appendTerminalLog('--:--:--', line);
+                        }
+                    });
+                }
+            }
+        } catch (e) {}
+    }
+
+    async function submitSammRequest(e) {
+        e.preventDefault();
+
+        const method = document.getElementById('input-method').value;
+        const target = document.getElementById('input-target').value.trim();
+        const mode = document.getElementById('input-mode').value;
+        const body = (method === 'BHEJO') ? document.getElementById('input-body').value : '';
+
+        const btn = document.getElementById('btn-send');
+        btn.disabled = true;
+        btn.textContent = '[ TRANSMITTING... ]';
+
+        const stLine = document.getElementById('res-status-line');
+        const badgeCache = document.getElementById('res-cache-badge');
+        const valMode = document.getElementById('res-val-mode');
+        const valSize = document.getElementById('res-val-size');
+        const valTcp = document.getElementById('res-val-tcp');
+        const valBody = document.getElementById('res-val-body');
+        const lblDur = document.getElementById('res-duration-lbl');
+        const downloadInfo = document.getElementById('res-download-info');
+
+        try {
+            const res = await fetch('/api/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ method, target, mode, body })
+            });
+
+            const data = await res.json();
+
+            lblDur.textContent = `Duration: ${data.duration_ms} ms`;
+
+            if (data.success) {
+                stLine.textContent = `SAMM JAWAB ${data.code} ${data.description}`;
+                if (data.code === '804') {
+                    stLine.className = 'status-text res-success';
+                } else {
+                    stLine.className = 'status-text res-failure';
+                }
+
+                if (data.cache_result === 'HIT') {
+                    badgeCache.textContent = 'CACHE HIT';
+                    badgeCache.className = 'badge-cache hit';
+                } else if (data.cache_result === 'MISS') {
+                    badgeCache.textContent = 'CACHE MISS';
+                    badgeCache.className = 'badge-cache miss';
+                } else {
+                    badgeCache.textContent = data.cache_result || 'UNAVAILABLE – CACHE EVENT NOT VERIFIED';
+                    badgeCache.className = 'badge-cache';
+                }
+
+                valMode.textContent = data.mode;
+                valSize.textContent = `${data.data_size} bytes`;
+                valTcp.textContent = data.socket_reused ? 'Reused (Persistent)' : (data.connection_open ? 'New (Open)' : 'Closed (BAND)');
+                valBody.textContent = data.body || '[Empty Body]';
+
+                if (method === 'MANGWAO' && data.code === '804') {
+                    downloadInfo.style.display = 'block';
+                    downloadInfo.textContent = `Resource: ${target} · Size: ${data.data_size} bytes · Status: Downloaded successfully`;
+                } else if (method === 'BHEJO' && data.code === '804') {
+                    downloadInfo.style.display = 'block';
+                    downloadInfo.textContent = `Endpoint: ${target} · Origin Action: Appended payload to submissions.txt`;
+                } else {
+                    downloadInfo.style.display = 'none';
+                }
+            } else {
+                stLine.textContent = 'TRANSMISSION FAILED';
+                stLine.className = 'status-text res-failure';
+                badgeCache.textContent = 'FAILED';
+                badgeCache.className = 'badge-cache miss';
+                valMode.textContent = '--';
+                valSize.textContent = '0 bytes';
+                valTcp.textContent = 'Closed on Error';
+                valBody.textContent = 'Error: ' + (data.error || 'Connection to proxy failed');
+                downloadInfo.style.display = 'none';
+                appendTerminalLog(getCurrentTimeStr(), `TRANSMISSION ERROR: ${data.error || 'Failed'}`, 'err');
+            }
+
+            refreshTelemetry();
+
+        } catch (err) {
+            stLine.textContent = 'BRIDGE NETWORK ERROR';
+            stLine.className = 'status-text res-failure';
+            badgeCache.textContent = 'UNAVAILABLE – CACHE EVENT NOT VERIFIED';
+            badgeCache.className = 'badge-cache';
+            valMode.textContent = '--';
+            valSize.textContent = '0 bytes';
+            valTcp.textContent = 'Error';
+            valBody.textContent = 'Bridge network error: ' + err.message;
+            downloadInfo.style.display = 'none';
+            appendTerminalLog(getCurrentTimeStr(), `BRIDGE ERROR: ${err.message}`, 'err');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '[ SEND REQUEST ]';
+        }
+    }
+
+    async function closePersistentSocket() {
+        try {
+            await fetch('/api/reset-connection', { method: 'POST' });
+            refreshTelemetry();
+        } catch (e) {}
+    }
+
+    async function clearActivityLogs() {
+        try {
+            const res = await fetch('/api/clear-logs', { method: 'POST' });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                document.getElementById('activity-log').innerHTML = '';
+            } else {
+                appendTerminalLog(getCurrentTimeStr(), `FAILED TO CLEAR LOGS: ${data.error || 'Telemetry unreachable'}`, 'err');
+            }
+        } catch (e) {
+            appendTerminalLog(getCurrentTimeStr(), `FAILED TO CLEAR LOGS: ${e.message}`, 'err');
+        }
+    }
+
+    initConfig();
+    setInterval(refreshTelemetry, 2000);
+</script>
+
+</body>
+</html>
